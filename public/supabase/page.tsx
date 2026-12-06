@@ -1,0 +1,165 @@
+'use client';
+
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+
+type Ticket = {
+  id: string;
+  ticket_number: string;
+  customer_name: string;
+  customer_phone: string | null;
+  service_type: string | null;
+  status: 'waiting' | 'called' | 'serving' | 'completed' | 'cancelled';
+  priority: boolean;
+  created_at: string;
+};
+
+let client: SupabaseClient | null = null;
+function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  if (!client) client = createClient(url, key);
+  return client;
+}
+
+const activeStatuses = ['waiting', 'called', 'serving'];
+
+export default function Home() {
+  const [configured, setConfigured] = useState(true);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [signedIn, setSignedIn] = useState(false);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('Sign in with your LumiQueue administrator account.');
+  const [lastUpdated, setLastUpdated] = useState('');
+
+  const refresh = useCallback(async () => {
+    const db = getSupabase();
+    if (!db) return;
+    const { data, error } = await db.rpc('admin_get_queue');
+    if (error) {
+      setNotice(`Could not load queue: ${error.message}`);
+      return;
+    }
+    setTickets((data ?? []) as Ticket[]);
+    setLastUpdated(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+  }, []);
+
+  useEffect(() => {
+    const db = getSupabase();
+    if (!db) {
+      setConfigured(false);
+      setSessionReady(true);
+      setNotice('Add your Supabase Project URL and publishable key to the deployment settings.');
+      return;
+    }
+    db.auth.getSession().then(({ data }) => {
+      setSignedIn(!!data.session);
+      setSessionReady(true);
+    });
+    const { data: listener } = db.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(!!session);
+      if (session) setNotice('Signed in. Loading your location queue…');
+      else setTickets([]);
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    refresh();
+    const timer = window.setInterval(refresh, 10000);
+    return () => window.clearInterval(timer);
+  }, [signedIn, refresh]);
+
+  async function signIn(e: FormEvent) {
+    e.preventDefault();
+    const db = getSupabase();
+    if (!db) return;
+    setBusy(true);
+    const { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (error) setNotice(`Sign-in failed: ${error.message}`);
+    else { setPassword(''); setNotice('Signed in successfully.'); }
+  }
+
+  async function updateTicket(id: string, status: Ticket['status']) {
+    const db = getSupabase();
+    if (!db) return;
+    setBusy(true);
+    const { data, error } = await db.rpc('admin_update_ticket', {
+      p_ticket_id: id,
+      p_status: status,
+    });
+    setBusy(false);
+    if (error) setNotice(`Update failed: ${error.message}`);
+    else if (!data) setNotice('No ticket was changed. Refresh and check the ticket.');
+    else setNotice(`Ticket updated to ${status}.`);
+    await refresh();
+  }
+
+  async function signOut() {
+    const db = getSupabase();
+    if (!db) return;
+    await db.auth.signOut();
+    setNotice('You are signed out.');
+  }
+
+  const waiting = tickets.filter(t => t.status === 'waiting').length;
+  const called = tickets.filter(t => t.status === 'called').length;
+  const serving = tickets.filter(t => t.status === 'serving').length;
+
+  return <main className="shell">
+    <header className="topbar">
+      <div className="brandmark">LQ</div>
+      <div className="brandcopy"><strong>LumiQueue</strong><span>Queue management</span></div>
+      <div className="topright"><span className="secure"><i /> ADMIN PORTAL</span>{signedIn && <button className="quiet signout" onClick={signOut}>Sign out</button>}</div>
+    </header>
+
+    <section className="intro">
+      <p className="eyebrow">LOCATION OPERATIONS</p>
+      <h1>Admin <em>dashboard</em></h1>
+      <p>Monitor your queue and update each customer’s status.</p>
+    </section>
+
+    {!configured ? <section className="panel setup"><h2>Connect Supabase</h2><p>{notice}</p><p>In your hosting provider, add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, then redeploy.</p></section> : !sessionReady ? <section className="panel setup">Checking your secure session…</section> : !signedIn ? <section className="panel login">
+      <div className="panelheading"><div><p className="eyebrow">ADMINISTRATOR ACCESS</p><h2>Welcome back</h2></div><span className="lock">▣</span></div>
+      <form onSubmit={signIn}>
+        <label htmlFor="email">Email address</label>
+        <input id="email" type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@example.com" required />
+        <label htmlFor="password">Password</label>
+        <input id="password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Your password" required />
+        <button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'} <b>→</b></button>
+      </form>
+      <p className="smallnote">Use the administrator email and password you created in Supabase Authentication.</p>
+    </section> : <>
+      <section className="stats">
+        <article className="stat"><span>WAITING</span><strong>{waiting}</strong><small>Customers in line</small></article>
+        <article className="stat"><span>CALLED</span><strong>{called}</strong><small>Asked to come forward</small></article>
+        <article className="stat"><span>IN SERVICE</span><strong>{serving}</strong><small>Currently being served</small></article>
+      </section>
+      <section className="panel queue">
+        <div className="panelheading queueheading"><div><p className="eyebrow">LIVE OPERATIONS</p><h2>Customer queue</h2></div><button className="refresh" onClick={refresh}>↻ Refresh</button></div>
+        <div className="queuebar"><span><i /> Connected session</span><span>{lastUpdated ? `Updated ${lastUpdated}` : 'Loading queue…'}</span></div>
+        {tickets.length === 0 ? <div className="empty"><div className="emptyicon">✓</div><strong>No active tickets</strong><p>When customers join this location’s queue, their tickets will appear here.</p></div> : <div className="ticketlist">
+          {tickets.filter(t => activeStatuses.includes(t.status)).map(ticket => <article className="ticket" key={ticket.id}>
+            <div className="ticketid"><strong>{ticket.ticket_number}</strong><span>{ticket.priority ? 'Priority' : ticket.service_type || 'Standard service'}</span></div>
+            <div className="customer"><strong>{ticket.customer_name}</strong><span>{new Date(ticket.created_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span></div>
+            <span className={`status ${ticket.status}`}>{ticket.status}</span>
+            <div className="ticketactions">
+              {ticket.status === 'waiting' && <button className="action" disabled={busy} onClick={() => updateTicket(ticket.id, 'called')}>Call</button>}
+              {ticket.status === 'called' && <button className="action" disabled={busy} onClick={() => updateTicket(ticket.id, 'serving')}>Start service</button>}
+              {ticket.status === 'serving' && <button className="action done" disabled={busy} onClick={() => updateTicket(ticket.id, 'completed')}>Complete</button>}
+            </div>
+          </article>)}
+        </div>}
+      </section>
+    </>}
+
+    <div className="notice" role="status">{notice}</div>
+    <footer>© {new Date().getFullYear()} LumiQueue · LumiSD</footer>
+  </main>;
+}
