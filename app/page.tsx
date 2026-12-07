@@ -74,6 +74,44 @@ export default function Home() {
     const timer = window.setInterval(refresh, 10000);
     return () => window.clearInterval(timer);
   }, [signedIn, refresh]);
+  
+async function signIn(e: FormEvent) {
+  e.preventDefault();
+
+  const db = getSupabase();
+
+  if (!db) {
+    setNotice('Supabase is not configured.');
+    return;
+  }
+
+  setBusy(true);
+  setNotice('Connecting to Supabase...');
+
+  try {
+    const { error } = await db.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    if (error) {
+      setNotice(`Sign-in failed: ${error.message}`);
+    } else {
+      setPassword('');
+      setNotice('Signed in successfully.');
+    }
+  } catch (err) {
+    const message =
+      err instanceof Error
+        ? err.message
+        : 'Unexpected connection error.';
+
+    setNotice(`Sign-in error: ${message}`);
+  } finally {
+    setBusy(false);
+  }
+}
+
 
   async function signIn(e: FormEvent) {
     e.preventDefault();
