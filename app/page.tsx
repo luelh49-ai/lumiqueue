@@ -113,16 +113,7 @@ async function signIn(e: FormEvent) {
 }
 
 
-  async function signIn(e: FormEvent) {
-    e.preventDefault();
-    const db = getSupabase();
-    if (!db) return;
-    setBusy(true);
-    const { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (error) setNotice(`Sign-in failed: ${error.message}`);
-    else { setPassword(''); setNotice('Signed in successfully.'); }
-  }
+  
 
   async function updateTicket(id: string, status: Ticket['status']) {
     const db = getSupabase();
