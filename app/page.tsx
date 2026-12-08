@@ -129,6 +129,23 @@ async function signIn(e: FormEvent) {
     await refresh();
   }
 
+  async function callNextCustomer() {
+    const nextTicket = tickets
+      .filter(ticket => ticket.status === 'waiting')
+      .sort(
+        (a, b) =>
+          new Date(a.created_at).getTime() -
+          new Date(b.created_at).getTime()
+      )[0];
+
+    if (!nextTicket) {
+      setNotice('No customers are waiting.');
+      return;
+    }
+
+    await updateTicket(nextTicket.id, 'called');
+  }
+
   async function signOut() {
     const db = getSupabase();
     if (!db) return;
@@ -170,7 +187,7 @@ async function signIn(e: FormEvent) {
         <article className="stat"><span>IN SERVICE</span><strong>{serving}</strong><small>Currently being served</small></article>
       </section>
       <section className="panel queue">
-        <div className="panelheading queueheading"><div><p className="eyebrow">LIVE OPERATIONS</p><h2>Customer queue</h2></div><button className="refresh" onClick={refresh}>↻ Refresh</button></div>
+        <div className="panelheading queueheading"><div><p className="eyebrow">LIVE OPERATIONS</p><h2>Customer queue</h2></div> <button className="action" disabled={busy || waiting === 0} onClick={callNextCustomer}>Call Next Customer</button>  <button className="refresh" onClick={refresh}>↻ Refresh</button></div>
         <div className="queuebar"><span><i /> Connected session</span><span>{lastUpdated ? `Updated ${lastUpdated}` : 'Loading queue…'}</span></div>
         {tickets.length === 0 ? <div className="empty"><div className="emptyicon">✓</div><strong>No active tickets</strong><p>When customers join this location’s queue, their tickets will appear here.</p></div> : <div className="ticketlist">
           {tickets.filter(t => activeStatuses.includes(t.status)).map(ticket => <article className="ticket" key={ticket.id}>
