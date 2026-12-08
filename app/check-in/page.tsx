@@ -1,13 +1,84 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
 
 export default function CheckInPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [service, setService] = useState("");
-  const [location, setLocation] = useState("");
+  const [locationId, setLocationId] = useState("");
+  const [locations, setLocations] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [ticket, setTicket] = useState<any>(null);
+
+  useEffect(() => {
+    async function loadLocations() {
+      const { data, error } = await supabase
+        .from("locations")
+        .select("id, name")
+        .eq("is_active", true)
+        .order("name");
+
+      if (error) {
+        setNotice(error.message);
+        return;
+      }
+
+      setLocations(data || []);
+
+      if (data?.length === 1) {
+        setLocationId(data[0].id);
+      }
+    }
+
+    loadLocations();
+  }, []);
+
+  async function handleCheckIn(e: any) {
+    e.preventDefault();
+    setLoading(true);
+    setNotice("");
+    setTicket(null);
+
+    try {
+      const { data, error } = await supabase.rpc(
+        "create_customer_ticket",
+        {
+          p_location_id: locationId,
+          p_customer_name: name.trim(),
+          p_customer_phone: phone.trim(),
+          p_service_type: service.trim()
+        }
+      );
+
+      if (error) throw error;
+
+      const result = Array.isArray(data) ? data[0] : data;
+
+      if (!result) {
+        throw new Error("No ticket details returned.");
+      }
+
+      setTicket(result.ticket_number);
+      setNotice("Successfully joined the queue!");
+
+      setName("");
+      setPhone("");
+      setService("");
+
+    } catch (error: any) {
+      setNotice(error.message || "Check-in failed.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <main style={{
@@ -21,8 +92,7 @@ export default function CheckInPage() {
         margin: "30px auto",
         padding: "28px",
         background: "white",
-        borderRadius: "18px",
-        boxShadow: "0 4px 20px #00000010"
+        borderRadius: "18px"
       }}>
         <h1 style={{ color: "#16834a", textAlign: "center" }}>
           LumiQueue
@@ -36,12 +106,12 @@ export default function CheckInPage() {
           Welcome! Enter your information to join the queue.
         </p>
 
-        <form onSubmit={(e) => e.preventDefault()}>
+        <form onSubmit={handleCheckIn}>
           <label>Full Name</label>
           <input
             required
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={e => setName(e.target.value)}
             placeholder="Enter your full name"
             style={inputStyle}
           />
@@ -51,7 +121,7 @@ export default function CheckInPage() {
             required
             type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={e => setPhone(e.target.value)}
             placeholder="Enter your phone number"
             style={inputStyle}
           />
@@ -60,44 +130,61 @@ export default function CheckInPage() {
           <input
             required
             value={service}
-            onChange={(e) => setService(e.target.value)}
+            onChange={e => setService(e.target.value)}
             placeholder="Enter service"
             style={inputStyle}
           />
 
           <label>Location</label>
-          <input
+          <select
             required
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder="Enter location"
+            value={locationId}
+            onChange={e => setLocationId(e.target.value)}
             style={inputStyle}
-          />
+          >
+            <option value="">Select a location</option>
+            {locations.map(location => (
+              <option key={location.id} value={location.id}>
+                {location.name}
+              </option>
+            ))}
+          </select>
 
           <button
-            type="button"
-            disabled
+            type="submit"
+            disabled={loading || locations.length === 0}
             style={{
               width: "100%",
               padding: "15px",
               marginTop: "20px",
-              background: "#999",
+              background: "#142d43",
               color: "white",
               border: "none",
               borderRadius: "10px",
               fontSize: "16px"
             }}
           >
-            Check-In Coming Soon
+            {loading ? "Submitting..." : "Join the Queue"}
           </button>
         </form>
 
-        <p style={{
-          textAlign: "center",
-          color: "#888",
-          fontSize: "12px",
-          marginTop: "18px"
-        }}>
+        {notice && <p role="status">{notice}</p>}
+
+        {ticket !== null && (
+          <div style={{
+            textAlign: "center",
+            padding: "20px",
+            background: "#eef7f2",
+            marginTop: "20px",
+            borderRadius: "12px"
+          }}>
+            <h2>Your Ticket Number</h2>
+            <h1 style={{ color: "#16834a" }}>{ticket}</h1>
+            <p>Please wait for your number to be called.</p>
+          </div>
+        )}
+
+        <p style={{ textAlign: "center", color: "#888" }}>
           Powered by LumiQueue
         </p>
       </div>
