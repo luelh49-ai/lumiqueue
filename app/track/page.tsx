@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -21,8 +21,8 @@ export default function TrackTicket() {
   const [phone, setPhone] = useState('');
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState('');
-
+const [message, setMessage] = useState('');
+const [autoRefresh, setAutoRefresh] = useState(false);
   async function trackTicket(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -51,11 +51,38 @@ export default function TrackTicket() {
     }
 
     setTicket(data[0] as Ticket);
+    setAutoRefresh(true);
 
 
     
   }
 
+ useEffect(() => {
+  if (!autoRefresh || !ticket) return;
+
+  const interval = setInterval(async () => {
+    const { data, error } = await supabase.rpc(
+      'customer_track_ticket',
+      {
+        p_ticket_number: ticketNumber.trim(),
+        p_customer_phone: phone.trim()
+      }
+    );
+
+    if (!error && data && data.length > 0) {
+      setTicket(data[0] as Ticket);
+
+      if (
+        data[0].status === 'completed' ||
+        data[0].status === 'cancelled'
+      ) {
+        setAutoRefresh(false);
+      }
+    }
+  }, 5000);
+
+  return () => clearInterval(interval);
+}, [autoRefresh, ticket, ticketNumber, phone]);
   const statusLabels: Record<string, string> = {
     waiting: 'Waiting',
     called: 'Please come forward',
