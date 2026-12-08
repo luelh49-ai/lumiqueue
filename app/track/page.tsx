@@ -29,18 +29,19 @@ export default function TrackTicket() {
     setMessage('');
     setTicket(null);
 
+    
     const { data, error } = await supabase.rpc(
       'customer_track_ticket',
       {
         p_ticket_number: ticketNumber.trim(),
-        p_phone: phone.trim()
+        p_customer_phone: phone.trim()
       }
     );
 
     setLoading(false);
 
     if (error) {
-      setMessage('Unable to track your ticket. Please try again.');
+      setMessage(`Unable to track your ticket: ${error.message}`);
       return;
     }
 
@@ -50,6 +51,9 @@ export default function TrackTicket() {
     }
 
     setTicket(data[0] as Ticket);
+
+
+    
   }
 
   const statusLabels: Record<string, string> = {
