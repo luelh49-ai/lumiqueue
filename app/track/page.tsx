@@ -178,6 +178,16 @@ const [autoRefresh, setAutoRefresh] = useState(false);
             </h2>
 
             <p>Service: {ticket.service_type}</p>
+            <p>
+  Waiting Time: {
+    Math.max(
+      0,
+      Math.floor(
+        (Date.now() - new Date(ticket.created_at).getTime()) / 60000
+      )
+    )
+  } minutes
+</p>
 
             <p>Please check again for status updates.</p>
           </div>
