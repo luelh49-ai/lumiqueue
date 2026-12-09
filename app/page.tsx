@@ -111,7 +111,7 @@ async function signIn(e: FormEvent) {
   } finally {
     setBusy(false);
   }
-
+}
 async function updateTicket(id: string, status: Ticket['status']) {
   const db = getSupabase();
   if (!db) return;
