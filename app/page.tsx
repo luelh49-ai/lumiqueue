@@ -111,23 +111,73 @@ async function signIn(e: FormEvent) {
   } finally {
     setBusy(false);
   }
-}
 
+async function updateTicket(id: string, status: Ticket['status']) {
+  const db = getSupabase();
+  if (!db) return;
 
-  async function updateTicket(id: string, status: Ticket['status']) {
-    const db = getSupabase();
-    if (!db) return;
-    setBusy(true);
+  const ticket = tickets.find(t => t.id === id);
+
+  if (status === 'called' && !ticket?.customer_phone) {
+    setNotice('Customer has no phone number.');
+    return;
+  }
+
+  setBusy(true);
+
+  try {
     const { data, error } = await db.rpc('admin_update_ticket', {
       p_ticket_id: id,
-      p_status: status,
+      p_status: status
     });
-    setBusy(false);
-    if (error) setNotice(`Update failed: ${error.message}`);
-    else if (!data) setNotice('No ticket was changed. Refresh and check the ticket.');
-    else setNotice(`Ticket updated to ${status}.`);
+
+    if (error || !data) {
+      setNotice(error?.message || 'Ticket update failed.');
+      return;
+    }
+
+    if (status === 'called' && ticket) {
+      const { data: sessionData } = await db.auth.getSession();
+      const token = sessionData.session?.access_token;
+
+      if (!token) {
+        setNotice('Ticket called, but SMS was not sent.');
+        await refresh();
+        return;
+      }
+
+      const response = await fetch('/api/send-sms', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          phone: ticket.customer_phone,
+          ticketNumber: ticket.ticket_number,
+          customerName: ticket.customer_name
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setNotice(`Ticket called, but SMS failed: ${result.error || 'Unknown error'}`);
+      } else {
+        setNotice('Ticket called and SMS notification sent!');
+      }
+    } else {
+      setNotice(`Ticket updated to ${status}.`);
+    }
+
     await refresh();
+  } catch (error) {
+    setNotice('Something went wrong. Please try again.');
+    await refresh();
+  } finally {
+    setBusy(false);
   }
+}
 
   
 async function callNextCustomer() {
