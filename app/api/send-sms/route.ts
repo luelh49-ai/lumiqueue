@@ -100,10 +100,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const message =
-    `Hello ${customerName}, your LumiQueue ticket ` +
-    `${ticketNumber} has been called. Please come forward.`;
-
+  const message = 'sms_event_notifications';
   const form = new URLSearchParams({
     To: phone,
     From: from,
