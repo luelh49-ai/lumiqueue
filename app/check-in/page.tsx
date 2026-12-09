@@ -181,6 +181,21 @@ export default function CheckInPage() {
             <h2>Your Ticket Number</h2>
             <h1 style={{ color: "#16834a" }}>{ticket}</h1>
             <p>Please wait for your number to be called.</p>
+            <a
+  href="/track"
+  style={{
+    display: "inline-block",
+    marginTop: "18px",
+    padding: "12px 20px",
+    background: "#142d43",
+    color: "white",
+    borderRadius: "8px",
+    textDecoration: "none",
+    fontWeight: "bold"
+  }}
+>
+  Track Your Ticket Status
+</a>
           </div>
         )}
 
