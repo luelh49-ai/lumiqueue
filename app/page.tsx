@@ -129,21 +129,87 @@ async function signIn(e: FormEvent) {
     await refresh();
   }
 
-  async function callNextCustomer() {
-    const nextTicket = tickets
-      .filter(ticket => ticket.status === 'waiting')
-      .sort(
-        (a, b) =>
-          new Date(a.created_at).getTime() -
-          new Date(b.created_at).getTime()
-      )[0];
+  
+async function callNextCustomer() {
+  const db = getSupabase();
+  if (!db) return;
 
-    if (!nextTicket) {
-      setNotice('No customers are waiting.');
+  const nextTicket = tickets
+    .filter(ticket => ticket.status === 'waiting')
+    .sort(
+      (a, b) =>
+        new Date(a.created_at).getTime() -
+        new Date(b.created_at).getTime()
+    )[0];
+
+  if (!nextTicket) {
+    setNotice('No customers are waiting.');
+    return;
+  }
+
+  if (!nextTicket.customer_phone) {
+    setNotice('Customer has no phone number.');
+    return;
+  }
+
+  setBusy(true);
+
+  try {
+    const { data, error } = await db.rpc(
+      'admin_update_ticket',
+      {
+        p_ticket_id: nextTicket.id,
+        p_status: 'called'
+      }
+    );
+
+    if (error || !data) {
+      setNotice(error?.message || 'Ticket update failed.');
       return;
     }
 
-    await updateTicket(nextTicket.id, 'called');
+    const { data: sessionData } =
+      await db.auth.getSession();
+
+    const token = sessionData.session?.access_token;
+
+    if (!token) {
+      setNotice('Customer called, but SMS was not sent.');
+      await refresh();
+      return;
+    }
+
+    const response = await fetch('/api/send-sms', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        phone: nextTicket.customer_phone,
+        ticketNumber: nextTicket.ticket_number,
+        customerName: nextTicket.customer_name
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      setNotice(
+        `Customer called, but SMS failed: ${result.error || 'Unknown error'}`
+      );
+    } else {
+      setNotice('Customer called and SMS notification sent!');
+    }
+
+    await refresh();
+  } catch (error) {
+    setNotice('Something went wrong. Please try again.');
+    await refresh();
+  } finally {
+    setBusy(false);
+  }
+
   }
 
   async function signOut() {
