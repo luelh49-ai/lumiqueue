@@ -79,7 +79,7 @@ const [autoRefresh, setAutoRefresh] = useState(false);
         setAutoRefresh(false);
       }
     }
-  }, 5000);
+  }, 10000);
 
   return () => clearInterval(interval);
 }, [autoRefresh, ticket, ticketNumber, phone]);
