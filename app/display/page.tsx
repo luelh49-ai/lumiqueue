@@ -17,6 +17,7 @@ type Ticket = {
 
 export default function QueueDisplay() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [waitingTickets, setWaitingTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
 
   async function loadQueue() {
@@ -25,9 +26,14 @@ export default function QueueDisplay() {
     );
 
     if (!error) {
-      setTickets(data || []);
-    }
+  const allTickets = data || [];
 
+  setTickets(allTickets);
+
+  setWaitingTickets(
+    allTickets.filter((ticket: Ticket) => ticket.status === "waiting")
+  );
+    }
     setLoading(false);
   }
 
@@ -114,7 +120,31 @@ export default function QueueDisplay() {
       <p style={{ color: "#cbd5e1" }}>
         Screen updates automatically every 5 seconds.
       </p>
+<section style={{
+  background: "white",
+  color: "#102b3d",
+  borderRadius: "15px",
+  padding: "25px",
+  maxWidth: "650px",
+  margin: "30px auto"
+}}>
+  <h2>Waiting Customers</h2>
 
+  {waitingTickets.length === 0 ? (
+    <p>No customers waiting.</p>
+  ) : (
+    waitingTickets.map((ticket) => (
+      <div key={ticket.ticket_number} style={{
+        padding: "12px",
+        borderBottom: "1px solid #ddd",
+        fontSize: "24px",
+        fontWeight: "bold"
+      }}>
+        Ticket {ticket.ticket_number} — {ticket.service_type}
+      </div>
+    ))
+  )}
+</section>
       <p style={{ marginTop: "50px" }}>
         Powered by LumiQueue
       </p>
