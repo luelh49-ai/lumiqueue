@@ -136,7 +136,9 @@ async function updateTicket(id: string, status: Ticket['status']) {
       return;
     }
 
-    if (status === 'called' && ticket) {
+    if (status === 'called' && ticket?.customer_phone)
+    {
+      
       const { data: sessionData } = await db.auth.getSession();
       const token = sessionData.session?.access_token;
 
