@@ -30,9 +30,12 @@ export default function QueueDisplay() {
 
   setTickets(allTickets);
 
-  setWaitingTickets(
-    allTickets.filter((ticket: Ticket) => ticket.status === "waiting")
-  );
+const { data: waitingData, error: waitingError } =
+  await supabase.rpc("get_public_waiting_queue");
+
+if (!waitingError) {
+  setWaitingTickets(waitingData || []);
+
     }
     setLoading(false);
   }
