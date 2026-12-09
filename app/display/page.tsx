@@ -35,7 +35,7 @@ const { data: waitingData, error: waitingError } =
 
 if (!waitingError) {
   setWaitingTickets(waitingData || []);
-
+}
     }
     setLoading(false);
   }
