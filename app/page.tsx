@@ -179,7 +179,6 @@ async function updateTicket(id: string, status: Ticket['status']) {
   }
 }
 
-  
 async function callNextCustomer() {
   const db = getSupabase();
   if (!db) return;
