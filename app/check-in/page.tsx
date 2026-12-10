@@ -3,10 +3,14 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !key) return null;
+
+  return createClient(url, key);
+}
 
 export default function CheckInPage() {
   const [name, setName] = useState("");
@@ -20,11 +24,18 @@ export default function CheckInPage() {
 
   useEffect(() => {
     async function loadLocations() {
-      const { data, error } = await supabase
-        .from("locations")
-        .select("id, name")
-        .eq("is_active", true)
-        .order("name");
+      const db = getSupabase();
+
+if (!db) {
+  setNotice("Supabase is not configured.");
+  return;
+}
+
+const { data, error } = await db
+  .from("locations")
+  .select("id, name")
+  .eq("is_active", true)
+  .order("name");
 
       if (error) {
         setNotice(error.message);
@@ -56,7 +67,13 @@ if (
     setTicket(null);
 
     try {
-      const { data, error } = await supabase.rpc(
+      const db = getSupabase();
+
+if (!db) {
+  throw new Error("Supabase is not configured.");
+}
+
+const { data, error } = await db.rpc(
         "create_customer_ticket",
         {
           p_location_id: locationId,
