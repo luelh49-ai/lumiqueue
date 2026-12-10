@@ -33,6 +33,9 @@ export default function QueueDisplay() {
 const { data: waitingData, error: waitingError } =
   await supabase.rpc("get_public_waiting_queue");
 
+console.log("WAITING DATA:", waitingData);
+console.log("WAITING ERROR:", waitingError);
+
 if (!waitingError) {
   setWaitingTickets(waitingData || []);
   }
