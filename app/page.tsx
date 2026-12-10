@@ -63,8 +63,13 @@ export default function Home() {
     });
     const { data: listener } = db.auth.onAuthStateChange((_event, session) => {
       setSignedIn(!!session);
-      if (session) setNotice('Signed in. Loading your location queue…');
-      else setTickets([]);
+      if (session) {
+  setNotice('Signed in. Loading your location queue...');
+  loadQrLocations();
+} else {
+  setTickets([]);
+  setQrLocations([]);
+      }
     });
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -336,6 +341,62 @@ async function callNextCustomer() {
           </article>)}
         </div>}
       </section>
+      
+      <section className="panel">
+        <h2>QR Code Management</h2>
+        <p>Scan to join the LumiQueue customer queue.</p>
+
+        {qrLocations.map((location) => {
+          const checkInUrl =
+            `${window.location.origin}/check-in?location=${location.id}`;
+
+          const qrImage =
+            `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(checkInUrl)}`;
+
+          return (
+            <div key={location.id} style={{
+              padding: "20px",
+              marginBottom: "20px",
+              textAlign: "center",
+              border: "1px solid #ddd",
+              borderRadius: "12px"
+            }}>
+              <h3>{location.name}</h3>
+
+              <img
+                src={qrImage}
+                alt={`QR code for ${location.name}`}
+                width="200"
+                height="200"
+              />
+
+              <p>
+                <a href={checkInUrl} target="_blank">
+                  Open customer check-in
+                </a>
+              </p>
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigator.clipboard.writeText(checkInUrl)
+                }
+              >
+                Copy Check-in Link
+              </button>
+
+              <p>
+                <a href={qrImage}
+                   download={`LumiQueue-${location.name}-QR.png`}
+                   target="_blank">
+                  Download QR Code
+                </a>
+              </p>
+            </div>
+          );
+        })}
+      </section>
+
     </>}
 
     <div className="notice" role="status">{notice}</div>
