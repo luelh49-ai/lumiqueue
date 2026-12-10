@@ -3,10 +3,20 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+let supabaseClient: ReturnType<typeof createClient> | null = null;
+
+function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !key) return null;
+
+  if (!supabaseClient) {
+    supabaseClient = createClient(url, key);
+  }
+
+  return supabaseClient;
+}
 
 type Ticket = {
   ticket_number: string;
@@ -20,7 +30,13 @@ export default function QueueDisplay() {
   const [waitingTickets, setWaitingTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
 
-  async function loadQueue() {
+  async function loadQueue() { 
+    const supabase = getSupabase();
+
+if (!supabase) {
+  setLoading(false);
+  return;
+}
     const { data, error } = await supabase.rpc(
       "get_public_queue_display"
     );
@@ -45,6 +61,7 @@ if (!waitingError) {
   }
   useEffect(() => {
     loadQueue();
+    
 
     const interval = setInterval(loadQueue, 5000);
 
