@@ -33,9 +33,17 @@ export default function CheckInPage() {
 
       setLocations(data || []);
 
-      if (data?.length === 1) {
-        setLocationId(data[0].id);
-      }
+    const params = new URLSearchParams(window.location.search);
+const qrLocationId = params.get("location");
+
+if (
+  qrLocationId &&
+  data?.some((location) => location.id === qrLocationId)
+) {
+  setLocationId(qrLocationId);
+} else if (data?.length === 1) {
+  setLocationId(data[0].id);
+}
     }
 
     loadLocations();
