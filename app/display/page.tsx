@@ -39,10 +39,10 @@ console.log("WAITING ERROR:", waitingError);
 if (!waitingError) {
   setWaitingTickets(waitingData || []);
   }
-
+    
   setLoading(false);
   }
-
+  }
   useEffect(() => {
     loadQueue();
 
