@@ -26,6 +26,7 @@ function getSupabase() {
 const activeStatuses = ['waiting', 'called', 'serving'];
 
 export default function Home() {
+  const [qrLocations, setQrLocations] = useState<{ id: string; name: string }[]>([]);
   const [configured, setConfigured] = useState(true);
   const [sessionReady, setSessionReady] = useState(false);
   const [email, setEmail] = useState('');
@@ -75,7 +76,23 @@ export default function Home() {
     return () => window.clearInterval(timer);
   }, [signedIn, refresh]);
 
-  
+  async function loadQrLocations() {
+  const db = getSupabase();
+  if (!db) return;
+
+  const { data, error } = await db
+    .from('locations')
+    .select('id, name')
+    .eq('is_active', true)
+    .order('name');
+
+  if (error) {
+    setNotice(`Could not load QR locations: ${error.message}`);
+    return;
+  }
+
+  setQrLocations(data || []);
+  }
 async function signIn(e: FormEvent) {
   e.preventDefault();
 
