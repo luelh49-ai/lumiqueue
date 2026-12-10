@@ -28,7 +28,13 @@ const [autoRefresh, setAutoRefresh] = useState(false);
     setLoading(true);
     setMessage('');
     setTicket(null);
+const supabase = getSupabase();
 
+if (!supabase) {
+  setLoading(false);
+  setMessage("Supabase is not configured.");
+  return;
+}
     
     const { data, error } = await supabase.rpc(
       'customer_track_ticket',
@@ -61,7 +67,14 @@ const [autoRefresh, setAutoRefresh] = useState(false);
   if (!autoRefresh || !ticket) return;
 
   const interval = setInterval(async () => {
-    const { data, error } = await supabase.rpc(
+    const db = getSupabase();
+
+if (!db) {
+  setAutoRefresh(false);
+  return;
+}
+
+const { data, error } = await db.rpc(
       'customer_track_ticket',
       {
         p_ticket_number: ticketNumber.trim(),
