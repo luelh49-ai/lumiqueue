@@ -151,6 +151,28 @@ export default function TaxiRegisterPage() {
               style={field}
             />
 
+<a
+  href="https://san.gtcvms.com"
+  target="_blank"
+  rel="noopener noreferrer"
+  style={{
+    display: "block",
+    width: "100%",
+    padding: 15,
+    marginTop: 12,
+    marginBottom: 16,
+    background: "#2563eb",
+    color: "#ffffff",
+    textAlign: "center",
+    borderRadius: 10,
+    fontWeight: 700,
+    textDecoration: "none",
+    boxSizing: "border-box"
+  }}
+>
+  Sign in to SAN eDispatch
+</a>
+            
             <h3>SAN eDispatch connection</h3>
             <p style={{ lineHeight: 1.6, color: "#cbd5e1" }}>
               Queue monitoring will be connected separately through an
