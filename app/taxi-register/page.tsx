@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { createClient } from "@supabase/supabase-js";
 
 export default function TaxiRegisterPage() {
   const [name, setName] = useState("");
@@ -9,12 +10,51 @@ export default function TaxiRegisterPage() {
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
   const [notice, setNotice] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setNotice(
-      "Preview complete. Your information has not been saved yet. Secure registration will be connected next."
-    );
+    setNotice("");
+
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+    if (!url || !key) {
+      setNotice("Registration is not configured yet. Please try again later.");
+      return;
+    }
+
+    setLoading(true);
+
+    const supabase = createClient(url, key);
+
+    const { error } = await supabase
+      .from("taxi_drivers")
+      .insert({
+        driver_name: name.trim(),
+        cab_number: cabNumber.trim(),
+        preferred_position: Number(position),
+        mobile_number: mobile.trim(),
+        email: email.trim() || null
+      });
+
+    setLoading(false);
+
+    if (error) {
+      setNotice(
+        error.code === "23505"
+          ? "This cab number is already registered."
+          : "Registration could not be saved. Please try again."
+      );
+      return;
+    }
+
+    setNotice("Registration received successfully!");
+    setName("");
+    setCabNumber("");
+    setPosition("110");
+    setMobile("");
+    setEmail("");
   }
 
   const field: React.CSSProperties = {
@@ -113,8 +153,8 @@ export default function TaxiRegisterPage() {
 
             <h3>SAN eDispatch connection</h3>
             <p style={{ lineHeight: 1.6, color: "#cbd5e1" }}>
-              LumiQueue will display your SAN queue status through an approved connection when available.
-              Never enter your eDispatch password here.
+              Queue monitoring will be connected separately through an
+              approved integration. Never enter your eDispatch password here.
             </p>
 
             <p style={{
@@ -125,11 +165,13 @@ export default function TaxiRegisterPage() {
               fontSize: 13,
               lineHeight: 1.5
             }}>
-              Preview only. This form does not save information or change your official airport queue.
+              Registration saves your driver information. It does not
+              automatically join or change your official airport queue.
             </p>
 
             <button
               type="submit"
+              disabled={loading}
               style={{
                 width: "100%",
                 padding: 15,
@@ -141,11 +183,15 @@ export default function TaxiRegisterPage() {
                 fontWeight: 700
               }}
             >
-              Preview Registration
+              {loading ? "Submitting..." : "Register Driver"}
             </button>
           </form>
 
-          {notice && <p role="status">{notice}</p>}
+          {notice && (
+            <p role="status" style={{ marginTop: 18, lineHeight: 1.5 }}>
+              {notice}
+            </p>
+          )}
         </section>
 
         <p style={{ textAlign: "center", marginTop: 20 }}>
