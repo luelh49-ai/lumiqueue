@@ -179,6 +179,9 @@ export default function TaxiRegisterPage() {
   Connect eDispatch
 </a>
 
+            <p style={{ textAlign: "center", marginTop: 12, color: "#555" }}>
+  After signing in to eDispatch, return to this LumiQueue tab to continue.
+</p>
             <p style={{
               background: "#332b18",
               color: "#facc15",
