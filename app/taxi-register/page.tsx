@@ -150,7 +150,25 @@ export default function TaxiRegisterPage() {
               placeholder="you@example.com"
               style={field}
             />
+<h3>eDispatch sign-in</h3>
 
+<label>eDispatch Username</label>
+<div style={{
+  ...field,
+  color: "#777",
+  background: "#ffffff"
+}}>
+  Enter username on SAN website
+</div>
+
+<label>eDispatch Password</label>
+<div style={{
+  ...field,
+  color: "#777",
+  background: "#ffffff"
+}}>
+  Enter password on SAN website
+</div>
 <a
   href="https://san.gtcvms.com"
   target="_blank"
