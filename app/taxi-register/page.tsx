@@ -152,14 +152,13 @@ export default function TaxiRegisterPage() {
             />
 <h3>eDispatch sign-in</h3>
 
-<label>eDispatch Username</label>
-<div style={{
-  ...field,
-  color: "#777",
-  background: "#ffffff"
-}}>
-  Enter username on SAN website
-</div>
+<label htmlFor="edispatchUsername">eDispatch Username</label>
+<input
+  id="edispatchUsername"
+  type="text"
+  placeholder="Enter your SAN username"
+  style={field}
+/>
 
 <label>eDispatch Password</label>
 <div style={{
