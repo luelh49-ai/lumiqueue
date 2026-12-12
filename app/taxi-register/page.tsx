@@ -156,6 +156,28 @@ export default function TaxiRegisterPage() {
               Queue monitoring will be connected separately through an
               approved integration. Never enter your eDispatch password here.
             </p>
+            
+
+<a
+  href="https://san.gtcvms.com"
+  target="_blank"
+  rel="noopener noreferrer"
+  style={{
+    display: "block",
+    width: "100%",
+    padding: 15,
+    marginBottom: 16,
+    background: "#2563eb",
+    color: "#ffffff",
+    textAlign: "center",
+    borderRadius: 10,
+    fontWeight: 700,
+    textDecoration: "none",
+    boxSizing: "border-box"
+  }}
+>
+  Connect eDispatch
+</a>
 
             <p style={{
               background: "#332b18",
