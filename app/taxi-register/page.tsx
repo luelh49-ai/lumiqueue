@@ -9,6 +9,7 @@ export default function TaxiRegisterPage() {
   const [position, setPosition] = useState("110");
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
+  const [edispatchUsername, setEdispatchUsername] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -35,7 +36,8 @@ export default function TaxiRegisterPage() {
         cab_number: cabNumber.trim(),
         preferred_position: Number(position),
         mobile_number: mobile.trim(),
-        email: email.trim() || null
+        email: email.trim() || null,
+edispatch_username: edispatchUsername.trim() || null
       });
 
     setLoading(false);
