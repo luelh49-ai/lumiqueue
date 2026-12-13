@@ -46,7 +46,7 @@ edispatch_username: edispatchUsername.trim() || null
       setNotice(
         error.code === "23505"
           ? "This cab number is already registered."
-          : "Registration could not be saved. Please try again."
+          : error.message
       );
       return;
     }
