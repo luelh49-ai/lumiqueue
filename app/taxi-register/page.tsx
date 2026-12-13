@@ -158,6 +158,8 @@ edispatch_username: edispatchUsername.trim() || null
 <input
   id="edispatchUsername"
   type="text"
+  value={edispatchUsername}
+  onChange={(e) => setEdispatchUsername(e.target.value)}
   placeholder="Enter your SAN username"
   style={field}
 />
