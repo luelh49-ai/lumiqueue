@@ -1,61 +1,150 @@
 "use client";
 
+import { useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+
 export default function DriverDashboard() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [driver, setDriver] = useState<any>(null);
+  const [notice, setNotice] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function signIn(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setLoading(true);
+    setNotice("");
+
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+    const supabase = createClient(url, key);
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    if (error || !data.user) {
+      setNotice(error?.message || "Sign-in failed.");
+      setLoading(false);
+      return;
+    }
+
+    const { data: record, error: lookupError } = await supabase
+      .from("taxi_drivers")
+      .select("driver_name, cab_number, preferred_position, queue_status")
+      .eq("email", data.user.email)
+      .maybeSingle();
+
+    if (lookupError) {
+      setNotice("Could not load your registration. Please contact the administrator.");
+      setLoading(false);
+      return;
+    }
+
+    if (!record) {
+      setNotice("No driver registration was found for this email.");
+      setLoading(false);
+      return;
+    }
+
+    setDriver(record);
+    setLoading(false);
+  }
+
+  async function signOut() {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+    const supabase = createClient(url, key);
+    await supabase.auth.signOut();
+    setDriver(null);
+    setPassword("");
+    setNotice("");
+  }
+
+  const status = driver?.queue_status || "pending";
+
   return (
     <main style={{
       minHeight: "100vh",
       background: "#0b1220",
       color: "white",
-      padding: 24
+      padding: 24,
+      fontFamily: "Arial, sans-serif"
     }}>
       <h1>LumiQueue Driver Dashboard</h1>
 
-      <section style={{
-        background: "#172033",
-        padding: 20,
-        borderRadius: 14,
-        marginTop: 20
-      }}>
-        <h2>Driver Registration</h2>
-        <p>Check your registration with LumiQueue administration.</p>
-        <p>Status: Awaiting verification</p>
-      </section>
+      {!driver ? (
+        <section style={{
+          background: "#172033",
+          padding: 20,
+          borderRadius: 14,
+          maxWidth: 500
+        }}>
+          <h2>Driver Sign In</h2>
+          <form onSubmit={signIn}>
+            <label>Email address</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              style={{ display: "block", width: "100%", padding: 14, margin: "8px 0 18px", boxSizing: "border-box" }}
+            />
 
-      <section style={{
-        background: "#172033",
-        padding: 20,
-        borderRadius: 14,
-        marginTop: 20
-      }}>
-        <h2>SAN eDispatch</h2>
-        <p>Sign in securely using your own official SAN account.</p>
-        <a href="https://san.gtcvms.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ color: "#60a5fa" }}>
-          Sign in to SAN eDispatch
-        </a>
-      </section>
+            <label>LumiQueue password</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              style={{ display: "block", width: "100%", padding: 14, margin: "8px 0 18px", boxSizing: "border-box" }}
+            />
 
-      <section style={{
-        background: "#172033",
-        padding: 20,
-        borderRadius: 14,
-        marginTop: 20
-      }}>
-        <h2>V Holding Queue</h2>
-        <p>Official queue position: Not connected</p>
-        <p>Queue requests: Awaiting authorized integration</p>
-        <a href="/taxi-monitor"
-          style={{ color: "#60a5fa" }}>
-          View V Holding Monitor
-        </a>
-      </section>
+            <button disabled={loading} type="submit" style={{ padding: 14, width: "100%" }}>
+              {loading ? "Signing in..." : "Sign In"}
+            </button>
+          </form>
+          {notice && <p>{notice}</p>}
+        </section>
+      ) : (
+        <section style={{
+          background: "#172033",
+          padding: 20,
+          borderRadius: 14,
+          maxWidth: 500
+        }}>
+          <h2>Welcome, {driver.driver_name}</h2>
+          <p>Cab number: {driver.cab_number}</p>
+          <p>Preferred position: {driver.preferred_position}</p>
+          <h3>Registration status: {status}</h3>
 
-      <a href="/taxi-register"
-        style={{ color: "#60a5fa", display: "block", marginTop: 25 }}>
-        Back to Driver Registration
-      </a>
+          {status === "approved" ? (
+            <p>Your LumiQueue registration is approved.</p>
+          ) : status === "rejected" ? (
+            <p>Your registration was not approved. Please contact the administrator.</p>
+          ) : (
+            <p>Your registration is awaiting administrator approval.</p>
+          )}
+
+          <h2>SAN eDispatch</h2>
+          <p>Use your own official SAN account. Enter your SAN password only on the official SAN website.</p>
+          <a href="https://san.gtcvms.com" target="_blank" rel="noopener noreferrer">
+            Sign in to SAN eDispatch
+          </a>
+
+          <p>Official queue position: Not connected</p>
+          <p>Queue requests: Awaiting authorized integration</p>
+
+          <button onClick={signOut} style={{ display: "block", marginTop: 24, padding: 12 }}>
+            Sign Out
+          </button>
+        </section>
+      )}
+
+      <p style={{ marginTop: 24 }}>
+        <a href="/taxi-register">Back to Driver Registration</a>
+      </p>
     </main>
   );
 }
