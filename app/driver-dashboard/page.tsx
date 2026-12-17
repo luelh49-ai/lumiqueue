@@ -9,6 +9,9 @@ export default function DriverDashboard() {
   const [driver, setDriver] = useState<any>(null);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
+  const [queuePosition, setQueuePosition] = useState<number | null>(null);
+const [queueNotice, setQueueNotice] = useState("");
+const [joiningQueue, setJoiningQueue] = useState(false);
 
   async function signIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -62,7 +65,25 @@ export default function DriverDashboard() {
     setNotice("");
   }
 
+async function joinTaxiQueue() {
+  setJoiningQueue(true);
+  setQueueNotice("");
 
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  const supabase = createClient(url, key);
+
+  const { data, error } = await supabase.rpc("taxi_join_queue");
+
+  if (error) {
+    setQueueNotice(error.message);
+  } else {
+    setQueuePosition(data.queue_position);
+    setQueueNotice("Successfully joined the LumiQueue taxi line!");
+  }
+
+  setJoiningQueue(false);
+}
 
   return (
     <main style={{
@@ -119,6 +140,33 @@ export default function DriverDashboard() {
           <p>Preferred position: {driver.preferred_position}</p>
           <h3>Driver Account: Active</h3>
 <p>Your LumiQueue driver account is ready to use.</p>
+
+          <h2>LumiQueue Taxi Line</h2>
+
+<button
+  onClick={joinTaxiQueue}
+  disabled={joiningQueue}
+  style={{
+    display: "block",
+    width: "100%",
+    padding: 16,
+    background: "#2563eb",
+    color: "white",
+    border: "none",
+    borderRadius: 10,
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 20
+  }}
+>
+  {joiningQueue ? "Joining..." : "Join Taxi Queue"}
+</button>
+
+{queuePosition !== null && (
+  <p>Your queue position: {queuePosition}</p>
+)}
+
+{queueNotice && <p>{queueNotice}</p>}
 
           <h2>SAN eDispatch</h2>
           <p>Use your own official SAN account. Enter your SAN password only on the official SAN website.</p>
