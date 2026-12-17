@@ -62,7 +62,7 @@ export default function DriverDashboard() {
     setNotice("");
   }
 
-  const status = driver?.queue_status || "pending";
+
 
   return (
     <main style={{
@@ -117,15 +117,8 @@ export default function DriverDashboard() {
           <h2>Welcome, {driver.driver_name}</h2>
           <p>Cab number: {driver.cab_number}</p>
           <p>Preferred position: {driver.preferred_position}</p>
-          <h3>Registration status: {status}</h3>
-
-          {status === "approved" ? (
-            <p>Your LumiQueue registration is approved.</p>
-          ) : status === "rejected" ? (
-            <p>Your registration was not approved. Please contact the administrator.</p>
-          ) : (
-            <p>Your registration is awaiting administrator approval.</p>
-          )}
+          <h3>Driver Account: Active</h3>
+<p>Your LumiQueue driver account is ready to use.</p>
 
           <h2>SAN eDispatch</h2>
           <p>Use your own official SAN account. Enter your SAN password only on the official SAN website.</p>
