@@ -179,7 +179,27 @@ export default function AdminTaxiPage() {
               <p>Email: {driver.email || "Not provided"}</p>
               <p>Status: {driver.queue_status}</p>
 
-              
+              {driver.queue_status === "pending" && (
+  <div style={{ marginTop: 15 }}>
+    <button
+      type="button"
+      disabled={loading}
+      onClick={() => updateDriver(driver.id, "approved")}
+      style={buttonStyle}
+    >
+      Approve Driver
+    </button>
+
+    <button
+      type="button"
+      disabled={loading}
+      onClick={() => updateDriver(driver.id, "rejected")}
+      style={buttonStyle}
+    >
+      Reject Driver
+    </button>
+  </div>
+)}
             </section>
           ))}
         </>
