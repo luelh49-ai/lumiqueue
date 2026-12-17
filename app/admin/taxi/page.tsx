@@ -187,13 +187,7 @@ export default function AdminTaxiPage() {
 
       <p style={{ marginTop: 20 }}>{notice}</p>
 
-      <p>
-        <a href="/" style={{ color: "#7dd3fc" }}>
-          Back to LumiQueue
-        </a>
-      </p>
-    </main>
-  );
+      
 }
 
 const fieldStyle = {
