@@ -205,10 +205,11 @@ export default function AdminTaxiPage() {
         </>
       )}
 
-      <p style={{ marginTop: 20 }}>{notice}</p>
+          </main>
+  );
+}
 
       
-}
 
 const fieldStyle = {
   display: "block",
