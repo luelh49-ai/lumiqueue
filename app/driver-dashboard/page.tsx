@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 export default function DriverDashboard() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  
   const [driver, setDriver] = useState<any>(null);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
@@ -36,7 +35,8 @@ const [joiningQueue, setJoiningQueue] = useState(false);
     const { data: record, error: lookupError } = await supabase
       .from("taxi_drivers")
       .select("driver_name, cab_number, preferred_position, queue_status")
-      .eq("email", data.user.email)
+      .eq("auth_user_id", data.user.id)
+      .eq("queue_status", "approved")
       .maybeSingle();
 
     if (lookupError) {
