@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 export default function DriverDashboard() {
-  
+  const [email, setEmail] = useState("");
+const [password, setPassword] = useState("");
   const [driver, setDriver] = useState<any>(null);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
