@@ -251,6 +251,7 @@ const loadQueue = useCallback(async () => {
         <p>Status: {entry.status}</p>
       </div>
     );
+        })}  
 </section>
 </>
 
