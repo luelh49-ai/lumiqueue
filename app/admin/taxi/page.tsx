@@ -182,6 +182,7 @@ async function updateQueueEntry(id: string, status: string) {
     }}>
       <h1>LumiQueue Taxi Administration</h1>
       <h2>SAN Airport Drivers</h2>
+      {notice && <p>{notice}</p>}
 
       {!signedIn ? (
         <form onSubmit={signIn} style={{
