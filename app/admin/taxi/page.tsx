@@ -13,6 +13,13 @@ type Driver = {
   email: string | null;
   queue_status: string;
 };
+type QueueEntry = {
+  id: string;
+  driver_id: string;
+  queue_position: number;
+  status: string;
+  joined_at: string;
+};
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -24,6 +31,7 @@ export default function AdminTaxiPage() {
   const [password, setPassword] = useState("");
   const [signedIn, setSignedIn] = useState(false);
   const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [queueEntries, setQueueEntries] = useState<QueueEntry[]>([]);
   const [notice, setNotice] = useState("Please sign in as an administrator.");
   const [loading, setLoading] = useState(false);
 
@@ -41,12 +49,26 @@ export default function AdminTaxiPage() {
     setDrivers(data || []);
     setNotice("Driver registrations loaded.");
   }, []);
+const loadQueue = useCallback(async () => {
+  const { data, error } = await supabase
+    .from("taxi_queue_entries")
+    .select("id, driver_id, queue_position, status, joined_at")
+    .in("status", ["waiting", "called", "in_trip"])
+    .order("queue_position", { ascending: true });
 
+  if (error) {
+    setNotice("Could not load taxi queue.");
+    return;
+  }
+
+  setQueueEntries(data || []);
+}, []);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) {
         setSignedIn(true);
         loadDrivers();
+        loadQueue();
       }
     });
 
@@ -55,14 +77,17 @@ export default function AdminTaxiPage() {
         setSignedIn(!!session);
         if (session) {
           loadDrivers();
-        } else {
+          loadQueue();
+        }
+        else {
           setDrivers([]);
+          setQueueEntries([]);
         }
       }
     );
 
     return () => listener.subscription.unsubscribe();
-  }, [loadDrivers]);
+  }, [loadDrivers, loadQueue]);
 
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
@@ -202,8 +227,32 @@ export default function AdminTaxiPage() {
 )}
             </section>
           ))}
-        </>
-      )}
+          <section style={{
+  background: "#172033",
+  padding: 16,
+  marginTop: 20,
+  borderRadius: 12
+}}>
+  <h2>LumiQueue Taxi Line</h2>
+
+  {queueEntries.map(entry => {
+    const driver = drivers.find(d => d.id === entry.driver_id);
+
+    return (
+      <div key={entry.id} style={{
+        padding: 12,
+        marginTop: 10,
+        background: "#0b1220",
+        borderRadius: 8
+      }}>
+        <h3>{driver?.driver_name || "Driver"}</h3>
+        <p>Cab: {driver?.cab_number || "Unknown"}</p>
+        <p>Queue position: {entry.queue_position}</p>
+        <p>Status: {entry.status}</p>
+      </div>
+    );
+</section>
+</>
 
           </main>
   );
