@@ -151,19 +151,25 @@ async function updateQueueEntry(id: string, status: string) {
     updates.completed_at = new Date().toISOString();
   }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("taxi_queue_entries")
     .update(updates)
-    .eq("id", id);
+    .eq("id", id)
+    .select("id, status");
 
   setLoading(false);
 
   if (error) {
-    setNotice("Could not update queue: " + error.message);
+    setNotice("Queue update failed: " + error.message);
     return;
   }
 
-  setNotice("Taxi queue updated successfully.");
+  if (!data || data.length === 0) {
+    setNotice("No queue row was updated. Check administrator permissions.");
+    return;
+  }
+
+  setNotice("Driver queue status updated to " + status + ".");
   await loadQueue();
 }
   async function signOut() {
