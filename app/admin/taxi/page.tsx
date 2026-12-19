@@ -225,34 +225,39 @@ const loadQueue = useCallback(async () => {
     </button>
   </div>
 )}
-            </section>
-          ))}
-          <section style={{
-  background: "#172033",
-  padding: 16,
-  marginTop: 20,
-  borderRadius: 12
-}}>
-  <h2>LumiQueue Taxi Line</h2>
+            </section>    ))}
+    <section
+      style={{
+        background: "#172033",
+        padding: 16,
+        marginTop: 20,
+        borderRadius: 12
+      }}
+    >
+      <h2>LumiQueue Taxi Line</h2>
 
-  {queueEntries.map(entry => {
-    const driver = drivers.find(d => d.id === entry.driver_id);
+      {queueEntries.map(entry => {
+        const driver = drivers.find(d => d.id === entry.driver_id);
 
-    return (
-      <div key={entry.id} style={{
-        padding: 12,
-        marginTop: 10,
-        background: "#0b1220",
-        borderRadius: 8
-      }}>
-        <h3>{driver?.driver_name || "Driver"}</h3>
-        <p>Cab: {driver?.cab_number || "Unknown"}</p>
-        <p>Queue position: {entry.queue_position}</p>
-        <p>Status: {entry.status}</p>
-      </div>
-    );
-        })}  
-</section>
+        return (
+          <div
+            key={entry.id}
+            style={{
+              padding: 12,
+              marginTop: 10,
+              background: "#0b1220",
+              borderRadius: 8
+            }}
+          >
+            <h3>{driver?.driver_name || "Driver"}</h3>
+            <p>Cab: {driver?.cab_number || "Unknown"}</p>
+            <p>Queue position: {entry.queue_position}</p>
+            <p>Status: {entry.status}</p>
+          </div>
+        );
+      })}
+    </section>
+
 </>
 
           </main>
