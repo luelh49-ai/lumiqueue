@@ -258,13 +258,12 @@ const loadQueue = useCallback(async () => {
         );
       })}
     </section>
+      </>
+    )}
 
-</>
-
-          </main>
+    </main>
   );
 }
-
       
 
 const fieldStyle = {
