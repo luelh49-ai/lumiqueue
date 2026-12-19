@@ -129,7 +129,43 @@ const loadQueue = useCallback(async () => {
     setNotice("Driver status updated.");
     await loadDrivers();
   }
+async function updateQueueEntry(id: string, status: string) {
+  setLoading(true);
+  setNotice("");
 
+  const updates: {
+    status: string;
+    updated_at: string;
+    called_at?: string;
+    completed_at?: string;
+  } = {
+    status,
+    updated_at: new Date().toISOString()
+  };
+
+  if (status === "called") {
+    updates.called_at = new Date().toISOString();
+  }
+
+  if (status === "completed") {
+    updates.completed_at = new Date().toISOString();
+  }
+
+  const { error } = await supabase
+    .from("taxi_queue_entries")
+    .update(updates)
+    .eq("id", id);
+
+  setLoading(false);
+
+  if (error) {
+    setNotice("Could not update queue: " + error.message);
+    return;
+  }
+
+  setNotice("Taxi queue updated successfully.");
+  await loadQueue();
+}
   async function signOut() {
     await supabase.auth.signOut();
     setDrivers([]);
@@ -254,6 +290,38 @@ const loadQueue = useCallback(async () => {
             <p>Cab: {driver?.cab_number || "Unknown"}</p>
             <p>Queue position: {entry.queue_position}</p>
             <p>Status: {entry.status}</p>
+            {entry.status === "waiting" && (
+  <button
+    type="button"
+    disabled={loading}
+    onClick={() => updateQueueEntry(entry.id, "called")}
+    style={buttonStyle}
+  >
+    Call Driver
+  </button>
+)}
+
+{entry.status === "called" && (
+  <button
+    type="button"
+    disabled={loading}
+    onClick={() => updateQueueEntry(entry.id, "in_trip")}
+    style={buttonStyle}
+  >
+    Start Trip
+  </button>
+)}
+
+{entry.status === "in_trip" && (
+  <button
+    type="button"
+    disabled={loading}
+    onClick={() => updateQueueEntry(entry.id, "completed")}
+    style={buttonStyle}
+  >
+    Complete Trip
+  </button>
+)}
           </div>
         );
       })}
